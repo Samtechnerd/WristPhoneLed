@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Audience Light Show</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body { margin:0; height:100%; overflow:hidden; }
+    body { font-family:sans-serif; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    #screen { width:100%; height:100%; transition: background 0.2s linear; display:flex; align-items:center; justify-content:center; font-size:24px; color:white; }
+    #joinBox { position:absolute; top:10px; left:10px; background:rgba(0,0,0,0.5); padding:10px; border-radius:6px; }
+    input { padding:5px; font-size:16px; }
+    button { padding:5px 10px; font-size:16px; }
+  </style>
+</head>
+<body>
+
+<div id="screen">
+  <div id="joinBox">
+    Room: <input id="room" value="1234">
+    <button id="join">Join</button>
+    <div id="status">Not connected</div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyBxKzRFaNLPYT5WOxBr6L2SnxHjk3c8UNM",
+    authDomain: "wristphoneled.firebaseapp.com",
+    databaseURL: "https://wristphoneled-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "wristphoneled",
+    storageBucket: "wristphoneled.firebasestorage.app",
+    messagingSenderId: "838008324706",
+    appId: "1:838008324706:web:870dfd10ae83c39140473b",
+    measurementId: "G-K2XV4B4Q61"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  const screen = document.getElementById('screen');
+  const status = document.getElementById('status');
+  let roomRef = null;
+  let anim = null;
+
+  document.getElementById('join').addEventListener('click', ()=>{
+    const room = document.getElementById('room').value.trim();
+    if(roomRef) roomRef.off();
+    roomRef = firebase.database().ref('rooms/' + room);
+    roomRef.on('value', snapshot => {
+      const data = snapshot.val();
+      if(!data) return;
+      applyEffect(data.currentCommand || '#000000', data.effect || 'solid');
+      status.textContent = 'Connected to room ' + room;
+    });
+  });
+
+  function clearAnim(){ if(anim){ clearInterval(anim); anim=null; screen.style.transition='background 0.2s linear'; } }
+
+  function applyEffect(color, effect){
+    clearAnim();
+    if(effect==='solid'){ screen.style.background = color; }
+    else if(effect==='flash'){ flash(color,350); }
+    else if(effect==='pulse'){ pulse(color); }
+    else if(effect==='strobe'){ flash(color,70); }
+    else if(effect==='off'){ screen.style.background='#000'; }
+    else if(effect==='rainbow'){ rainbow(); }
+    else if(effect==='police'){ police(); }
+    else if(effect==='party'){ party(); }
+  }
+
+  function flash(color,speed){
+    let on=false;
+    anim=setInterval(()=>{ screen.style.background=on?color:'#000'; on=!on; }, speed);
+  }
+
+  function pulse(color){
+    let t=0;
+    anim=setInterval(()=>{
+      const v=0.4+0.6*(0.5+0.5*Math.sin(t));
+      screen.style.background=blend('#000000', color, v);
+      t+=0.1;
+    }, 40);
+  }
+
+  function rainbow(){
+    let hue=0;
+    anim=setInterval(()=>{
+      screen.style.background=`hsl(${hue},100%,50%)`;
+      hue=(hue+2)%360;
+    },30);
+  }
+
+  function police(){
+    let state=false;
+    anim=setInterval(()=>{
+      screen.style.background=state?'#ff0000':'#0000ff';
+      state=!state;
+    },150);
+  }
+
+  function party(){
+    anim=setInterval(()=>{
+      screen.style.background = `rgb(${rand(255)},${rand(255)},${rand(255)})`;
+    },100);
+  }
+
+  function rand(max){ return Math.floor(Math.random()*max); }
+
+  function blend(hex1,hex2,t){
+    function h2i(h){ return parseInt(h,16); }
+    hex1=hex1.replace('#',''); hex2=hex2.replace('#','');
+    const r=Math.round(h2i(hex1.substr(0,2))*(1-t)+h2i(hex2.substr(0,2))*t);
+    const g=Math.round(h2i(hex1.substr(2,2))*(1-t)+h2i(hex2.substr(2,2))*t);
+    const b=Math.round(h2i(hex1.substr(4,2))*(1-t)+h2i(hex2.substr(4,2))*t);
+    return `rgb(${r},${g},${b})`;
+  }
+</script>
+
+</body>
+</html>
